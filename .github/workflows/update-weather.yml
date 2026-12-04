@@ -1,0 +1,61 @@
+name: Daily Kansai Weather Update
+on:
+  schedule:
+    - cron: '0 23 * * *' # 每天北京时间 07:00 / 东京时间 08:00 自动运行
+  workflow_dispatch:     # 也支持在 GitHub Actions 页面随时手动点一下运行
+
+permissions:
+  contents: write
+
+jobs:
+  update-weather:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Kobe, Kyoto, Osaka 16-day forecast
+        run: |
+          python3 - << 'PY'
+          import json, urllib.request
+          from datetime import datetime, timezone, timedelta
+
+          coords = {
+              "kobe":  (34.6901, 135.1956),
+              "kyoto": (35.0116, 135.7681),
+              "osaka": (34.6937, 135.5023),
+          }
+          cities = {}
+          for name, (lat, lon) in coords.items():
+              url = (
+                  f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+                  "&current=temperature_2m,weather_code"
+                  "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+                  "&timezone=Asia%2FTokyo&forecast_days=16"
+              )
+              with urllib.request.urlopen(url, timeout=20) as resp:
+                  d = json.loads(resp.read().decode("utf-8"))
+              daily = {}
+              for i, day_str in enumerate(d["daily"]["time"]):
+                  daily[day_str] = {
+                      "code": d["daily"]["weather_code"][i],
+                      "max": round(d["daily"]["temperature_2m_max"][i]),
+                      "min": round(d["daily"]["temperature_2m_min"][i]),
+                      "rain": d["daily"]["precipitation_probability_max"][i] or 0,
+                  }
+              cities[name] = {
+                  "currentTemp": round(d["current"]["temperature_2m"]),
+                  "currentCode": d["current"]["weather_code"],
+                  "daily": daily,
+              }
+
+          jst = timezone(timedelta(hours=9))
+          out = {"updatedAt": datetime.now(jst).strftime("%m/%d %H:%M"), "cities": cities}
+          with open("weather.json", "w", encoding="utf-8") as f:
+              json.dump(out, f, ensure_ascii=False, indent=2)
+          PY
+      - name: Commit updated weather.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add weather.json
+          git diff --staged --quiet || git commit -m "chore: update daily Kansai weather"
+          git push
