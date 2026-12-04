@@ -808,11 +808,50 @@
     .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
     .legend-line { width: 12px; height: 3px; border-radius: 2px; background: var(--cat-trans); }
 
-    .btn-fit-route {
+    .map-float-controls {
       position: absolute;
       bottom: 14px;
       right: 10px;
       z-index: 400;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 7px;
+    }
+    .btn-toggle-markets {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      color: #0F766E;
+      border: 1.5px solid #99F6E4;
+      box-shadow: 0 4px 12px rgba(26, 34, 56, 0.14);
+      font-size: 12px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .btn-toggle-markets.is-on {
+      background: #0F766E;
+      color: #FFFFFF;
+      border-color: #0F766E;
+    }
+    .market-pin {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: #0F766E;
+      color: #FFFFFF;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.36);
+    }
+
+    .btn-fit-route {
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -1443,10 +1482,16 @@
           <span class="legend-item"><span class="legend-dot" style="background:#2E7D5B;"></span>景点</span>
           <span class="legend-item"><span class="legend-dot" style="background:#B84261;"></span>购物</span>
           <span class="legend-item"><span class="legend-line"></span>交通</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0F766E; border-radius:3px;"></span>大阪超市</span>
         </div>
-        <button id="btn-fit-route" type="button" class="btn-fit-route">
-          <span>🎯</span><span>定位当日路线</span>
-        </button>
+        <div class="map-float-controls">
+          <button id="btn-toggle-markets" type="button" class="btn-toggle-markets is-on">
+            <span>🛒</span><span>大阪超市(5)</span>
+          </button>
+          <button id="btn-fit-route" type="button" class="btn-fit-route">
+            <span>🎯</span><span>定位当日路线</span>
+          </button>
+        </div>
       </section>
     </main>
 
@@ -1713,7 +1758,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <span style="font-size:11.5px; color:#718096;">MIMARU 房间配电磁炉、微波炉、锅具餐具</span>
+        <button id="btn-cook-show-markets" type="button" class="btn-locate" style="padding:8px 12px; font-size:12px; border-color:#99F6E4; color:#0F766E;">🛒 在地图查看周边5家超市</button>
         <button type="button" class="modal-btn-primary" data-close-modal="cook-modal">收下灵感</button>
       </div>
     </div>
@@ -2684,8 +2729,64 @@
       var activeItemKey = null;
       var mobileView = 'list';
 
+      /* 7.5 大阪 MIMARU 公寓周边 5 大精选超市 & 百货食品层（经实查坐标与年末营业时间） */
+      var OSAKA_SUPERMARKETS = [
+        {
+          id: 'mkt-tamade',
+          name: '玉出超市 周防町店（スーパー玉出）',
+          tag: '24小时 · 距公寓步行3分',
+          coord: [34.6720, 135.5090],
+          queryName: 'Super Tamade Suomachi Osaka',
+          hours: '24小时营业（全年便利）',
+          addr: '大阪市中央区島之内1-12-10',
+          desc: '离 MIMARU 公寓最近！晚上从 USJ 回来或随时补矿泉水、明治牛奶、鸡蛋、零食、平价便当最方便。'
+        },
+        {
+          id: 'mkt-life',
+          name: 'LIFE 大型超市 堺筋本町店（ライフ）',
+          tag: '国民大超市 · 12/31开至20:00',
+          coord: [34.6806, 135.5075],
+          queryName: 'LIFE Sakaisuji Hommachi Store Osaka',
+          hours: '平时 9:00–24:00｜12/31 9:00–20:00（1/1–1/3休）',
+          addr: '大阪市中央区久太郎町1-7-5（步行约9分 / 堺筋线1站）',
+          desc: '做饭采购首选！切好火锅蔬菜包、现成锅底汁（鍋つゆ）、和牛片、可生食鸡蛋、草莓和熟食非常齐全。'
+        },
+        {
+          id: 'mkt-daimaru',
+          name: '大丸心斋桥本馆 B2 食品卖场（デパ地下）',
+          tag: '高级和牛刺身 · 步行6分',
+          coord: [34.6733, 135.5007],
+          queryName: 'Daimaru Shinsaibashi Osaka',
+          hours: '通常 10:00–20:00（12/31 预计18:00提前打烊）',
+          addr: '大阪市中央区心斎橋筋1-7-1 B2F',
+          desc: '买顶级黑毛和牛寿喜烧片、现切刺身拼盘、现炸天妇罗和草莓大福的绝佳选择，带回公寓摆盘即是大餐。'
+        },
+        {
+          id: 'mkt-kuromon',
+          name: '黑门市场（含黑门中川 24h 超市）',
+          tag: '大阪厨房 · 步行9分',
+          coord: [34.6669, 135.5061],
+          queryName: 'Kuromon Ichiba Market Osaka',
+          hours: '市场约 9:00–17:00（黑门中川超市 24h，建议备现金）',
+          addr: '大阪市中央区日本橋2丁目（堺筋线1站到日本桥）',
+          desc: '海鲜、巨型草莓、和牛、现切刺身一站逛齐，市场内还有当地人常逛的 24 小时生鲜超市。'
+        },
+        {
+          id: 'mkt-takashimaya',
+          name: '大阪高岛屋 难波 B1 食品卖场',
+          tag: '跨年荞麦面&伴手礼 · 步行12分',
+          coord: [34.6644, 135.5011],
+          queryName: 'Takashimaya Osaka Namba',
+          hours: '通常 10:00–20:00（12/31 预计18:00提前打烊）',
+          addr: '大阪市中央区難波5-1-5 B1F',
+          desc: '传统高级百货地下美食层，买跨年荞麦面（年越しそば）、精致熟食与老字号日式甜点非常赞。'
+        }
+      ];
+
+      var showSupermarkets = true;
       var map = null;
       var layerGroup = null;
+      var marketLayerGroup = null;
       var currentBounds = null;
       var itemMapRegistry = {};
       var currentItinerary = [];
@@ -2701,6 +2802,7 @@
       var elTabMobileList = document.getElementById('tab-mobile-list');
       var elTabMobileMap = document.getElementById('tab-mobile-map');
       var elBtnFitRoute = document.getElementById('btn-fit-route');
+      var elBtnToggleMarkets = document.getElementById('btn-toggle-markets');
       var elBtnFont = document.getElementById('btn-toggle-font');
 
       var elDetailModal = document.getElementById('detail-modal');
@@ -2756,6 +2858,7 @@
           }, null, { position: 'topright' }).addTo(map);
 
           layerGroup = L.layerGroup().addTo(map);
+          marketLayerGroup = L.layerGroup().addTo(map);
         } catch (err) {
           console.error('Map init error:', err);
           elMapOffline.classList.add('is-show');
@@ -3410,6 +3513,42 @@
           '</div></div></article>';
       }
 
+      /* 15.5 渲染大阪周边 5 家超市独立图层（在大阪天数或全程总览自动展示，可随时开关） */
+      function renderSupermarkets() {
+        if (!map || !marketLayerGroup) return;
+        marketLayerGroup.clearLayers();
+        var isOsakaTab = (currentDayTab === 'all' || currentDayTab === 'day4' || currentDayTab === 'day5' || currentDayTab === 'day6' || currentDayTab === 'day7');
+        elBtnToggleMarkets.classList.toggle('is-on', showSupermarkets);
+        if (!showSupermarkets) return;
+        if (!isOsakaTab) return;
+
+        OSAKA_SUPERMARKETS.forEach(function (mkt) {
+          var marker = L.marker(mkt.coord, {
+            zIndexOffset: 260,
+            icon: L.divIcon({
+              className: 'custom-div-icon',
+              html: '<div class="market-pin" title="' + mkt.name + '">🛒</div>',
+              iconSize: [30, 30],
+              iconAnchor: [15, 15],
+              popupAnchor: [0, -16]
+            })
+          });
+          var gUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mkt.queryName);
+          var popHtml =
+            '<div class="popup-box">' +
+              '<div class="popup-tags"><span class="tag-pill" style="background:#E6FFFA; color:#0F766E; border:1px solid #99F6E4;">🛒 大阪买菜/超市</span><span class="st-badge st-booked">' + mkt.tag + '</span></div>' +
+              '<h3 class="popup-title">' + mkt.name + '</h3>' +
+              '<p class="popup-meta" style="color:#0F766E;">🕒 ' + mkt.hours + '</p>' +
+              '<p class="popup-desc">📍 ' + mkt.addr + '<br>' + mkt.desc + '</p>' +
+              '<div class="popup-actions" style="grid-template-columns:1fr;">' +
+                '<a href="' + gUrl + '" target="_blank" rel="noopener noreferrer" class="popup-btn popup-btn-dark">🧭 Google Maps 步行导航</a>' +
+              '</div>' +
+            '</div>';
+          marker.bindPopup(popHtml, { maxWidth: 280 });
+          marker.addTo(marketLayerGroup);
+        });
+      }
+
       /* 16. 渲染地图（全程总览隐藏密集交通气泡） */
       function renderMap() {
         if (!map || !layerGroup) return;
@@ -3621,6 +3760,7 @@
         renderCategoryTabs();
         renderSidebar();
         renderMap();
+        renderSupermarkets();
       }
 
       /* 18. 事件监听与启动 */
@@ -3673,6 +3813,36 @@
       elTabMobileList.addEventListener('click', function () { switchMobileView('list', false); });
       elTabMobileMap.addEventListener('click', function () { switchMobileView('map', true); });
       elBtnFitRoute.addEventListener('click', fitToCurrentBounds);
+      elBtnToggleMarkets.addEventListener('click', function () {
+        showSupermarkets = !showSupermarkets;
+        if (showSupermarkets && (currentDayTab === 'day1' || currentDayTab === 'day2' || currentDayTab === 'day3')) {
+          currentDayTab = 'day4';
+          renderAll();
+        } else {
+          renderSupermarkets();
+        }
+      });
+      document.getElementById('btn-cook-show-markets').addEventListener('click', function () {
+        closeModal(elCookModal);
+        showSupermarkets = true;
+        if (currentDayTab === 'day1' || currentDayTab === 'day2' || currentDayTab === 'day3') {
+          currentDayTab = 'day4';
+        }
+        renderAll();
+        var mktCoords = OSAKA_SUPERMARKETS.map(function (m) { return m.coord; });
+        mktCoords.push([34.6736, 135.5067]); // MIMARU
+        if (isMobile() && mobileView !== 'map') {
+          switchMobileView('map', false);
+          setTimeout(function () {
+            if (map) {
+              map.invalidateSize();
+              map.fitBounds(L.latLngBounds(mktCoords), { padding: [50, 50], maxZoom: 15, animate: true });
+            }
+          }, 100);
+        } else if (map) {
+          map.fitBounds(L.latLngBounds(mktCoords), { padding: [50, 50], maxZoom: 15, animate: true });
+        }
+      });
 
       var resizeTimer = null;
       window.addEventListener('resize', function () {
