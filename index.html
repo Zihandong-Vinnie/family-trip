@@ -3306,13 +3306,31 @@
         });
       }
 
-      /* 14.5 每日天气引擎（优先读 GitHub Actions 生成的 ./weather.json，无则直连免费 Open-Meteo API） */
+      /* 14.5 每日天气引擎（优先读当日新鲜 ./weather.json；若旧/缺失自动直连 Open-Meteo 16天预报） */
       var weatherCache = safeGet('kansai_weather_cache', null);
       var WEATHER_COORDS = {
         kobe:  { lat: 34.6901, lon: 135.1956, hist: '4–10°C', tip: '海风微凉，备防风羽绒服+围巾' },
         kyoto: { lat: 35.0116, lon: 135.7681, hist: '2–9°C',  tip: '盆地早晚较冷，清水寺备暖宝宝' },
         osaka: { lat: 34.6937, lon: 135.5023, hist: '4–10°C', tip: '室内暖气足，洋葱式穿衣方便脱' }
       };
+
+      function getLocalDateKey() {
+        var now = new Date();
+        return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      }
+
+      function getLocalMmDd() {
+        var now = new Date();
+        return String(now.getMonth() + 1).padStart(2, '0') + '/' + String(now.getDate()).padStart(2, '0');
+      }
+
+      function getUnlockDateLabel(isoDate) {
+        if (!isoDate) return '出发前15天';
+        var parts = isoDate.split('-');
+        var dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+        dt.setDate(dt.getDate() - 15);
+        return (dt.getMonth() + 1) + '/' + dt.getDate();
+      }
 
       function wmoToInfo(code) {
         if (code === 0) return { icon: '☀️', text: '晴朗' };
@@ -3330,63 +3348,89 @@
         return base + (cityKey === 'kyoto' ? ' · 备暖宝宝' : '');
       }
 
+      function isWeatherJsonFresh(data, todayKey, todayMmDd) {
+        if (!data || !data.cities || !data.cities.kobe || !data.cities.kobe.daily) return false;
+        if (data.updatedAt && String(data.updatedAt).indexOf(todayMmDd) === 0) return true;
+        var days = Object.keys(data.cities.kobe.daily).sort();
+        if (!days.length) return false;
+        return days[0] >= todayKey;
+      }
+
+      function fetchLiveOpenMeteo(todayKey) {
+        var keys = ['kobe', 'kyoto', 'osaka'];
+        var promises = keys.map(function (ck) {
+          var c = WEATHER_COORDS[ck];
+          var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
+            '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=16';
+          return fetch(url).then(function (res) {
+            if (!res.ok) throw new Error('open-meteo error');
+            return res.json();
+          }).then(function (j) { return { key: ck, data: j }; });
+        });
+        return Promise.all(promises).then(function (results) {
+          var cities = {};
+          results.forEach(function (r) {
+            var d = r.data;
+            var dailyMap = {};
+            if (d && d.daily && d.daily.time) {
+              for (var i = 0; i < d.daily.time.length; i++) {
+                dailyMap[d.daily.time[i]] = {
+                  code: d.daily.weather_code[i],
+                  max: Math.round(d.daily.temperature_2m_max[i]),
+                  min: Math.round(d.daily.temperature_2m_min[i]),
+                  rain: d.daily.precipitation_probability_max ? (d.daily.precipitation_probability_max[i] || 0) : 0
+                };
+              }
+            }
+            cities[r.key] = { daily: dailyMap };
+          });
+          weatherCache = {
+            fetchedDate: todayKey,
+            source: '实时预报',
+            updatedAt: getLocalMmDd() + ' 实时',
+            cities: cities
+          };
+          safeSet('kansai_weather_cache', weatherCache);
+          renderSidebar();
+        });
+      }
+
       function fetchAllWeather(forceRefresh) {
-        var todayKey = new Date().toISOString().slice(0, 10);
+        var todayKey = getLocalDateKey();
+        var todayMmDd = getLocalMmDd();
         if (!forceRefresh && weatherCache && weatherCache.fetchedDate === todayKey && weatherCache.cities) {
           return;
         }
-        /* 先尝试读取仓库内 GitHub Actions 每日更新的 weather.json */
-        fetch('./weather.json?v=' + todayKey)
-          .then(function (r) {
-            if (!r.ok) throw new Error('no local weather.json');
-            return r.json();
-          })
-          .then(function (data) {
-            if (data && data.cities) {
-              weatherCache = { fetchedDate: todayKey, source: 'GitHub 每日自动更新', updatedAt: data.updatedAt || todayKey, cities: data.cities };
+        var bust = forceRefresh ? Date.now() : todayKey;
+        try {
+          fetch('./weather.json?v=' + bust)
+            .then(function (r) {
+              if (!r.ok) throw new Error('no local weather.json');
+              return r.json();
+            })
+            .then(function (data) {
+              if (!isWeatherJsonFresh(data, todayKey, todayMmDd)) {
+                throw new Error('stale weather.json');
+              }
+              weatherCache = {
+                fetchedDate: todayKey,
+                source: 'GitHub 自动更新',
+                updatedAt: data.updatedAt || todayMmDd,
+                cities: data.cities
+              };
               safeSet('kansai_weather_cache', weatherCache);
               renderSidebar();
-            } else {
-              throw new Error('invalid weather.json');
-            }
-          })
-          .catch(function () {
-            /* 自动降级：直连免费免 Key 的 Open-Meteo 实时天气 API */
-            var keys = ['kobe', 'kyoto', 'osaka'];
-            var promises = keys.map(function (ck) {
-              var c = WEATHER_COORDS[ck];
-              var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
-                '&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=16';
-              return fetch(url).then(function (res) { return res.json(); }).then(function (j) { return { key: ck, data: j }; });
-            });
-            Promise.all(promises).then(function (results) {
-              var cities = {};
-              results.forEach(function (r) {
-                var d = r.data;
-                var dailyMap = {};
-                if (d && d.daily && d.daily.time) {
-                  for (var i = 0; i < d.daily.time.length; i++) {
-                    dailyMap[d.daily.time[i]] = {
-                      code: d.daily.weather_code[i],
-                      max: Math.round(d.daily.temperature_2m_max[i]),
-                      min: Math.round(d.daily.temperature_2m_min[i]),
-                      rain: d.daily.precipitation_probability_max ? d.daily.precipitation_probability_max[i] : 0
-                    };
-                  }
-                }
-                cities[r.key] = {
-                  currentTemp: d && d.current ? Math.round(d.current.temperature_2m) : null,
-                  currentCode: d && d.current ? d.current.weather_code : 0,
-                  daily: dailyMap
-                };
+            })
+            .catch(function () {
+              fetchLiveOpenMeteo(todayKey).catch(function () {
+                renderSidebar();
               });
-              weatherCache = { fetchedDate: todayKey, source: 'Open-Meteo 实时同步', updatedAt: todayKey, cities: cities };
-              safeSet('kansai_weather_cache', weatherCache);
-              renderSidebar();
-            }).catch(function () {
-              /* 离线时静默保留历史参考 */
             });
+        } catch (e) {
+          fetchLiveOpenMeteo(todayKey).catch(function () {
+            renderSidebar();
           });
+        }
       }
 
       function buildWeatherStripHtml(day) {
@@ -3394,24 +3438,23 @@
         var fallback = WEATHER_COORDS[ck];
         var cityData = weatherCache && weatherCache.cities ? weatherCache.cities[ck] : null;
         var exactDay = cityData && cityData.daily && day.isoDate ? cityData.daily[day.isoDate] : null;
+        var shortDate = day.isoDate ? day.isoDate.slice(5).replace('-', '/') : '';
 
         if (exactDay) {
           var info = wmoToInfo(exactDay.code);
           var tip = getClothingTip(exactDay.min, exactDay.max, exactDay.rain || 0, ck);
           return '<div class="weather-strip">' +
-            '<div class="weather-main"><span>' + info.icon + ' ' + day.weatherCityLabel + ' ' + info.text + '</span>' +
+            '<div class="weather-main"><span>' + info.icon + ' ' + day.weatherCityLabel + ' ' + shortDate + '预报 · ' + info.text + '</span>' +
             '<span class="weather-temp">' + exactDay.min + '°C ~ ' + exactDay.max + '°C</span>' +
             '<span class="weather-meta">💧降水 ' + (exactDay.rain || 0) + '% · ' + tip + '</span></div>' +
             '<button type="button" class="weather-refresh" data-refresh-weather="1">🔄 ' + (weatherCache.updatedAt || '已同步') + '</button>' +
           '</div>';
         }
-        var liveNow = cityData && cityData.currentTemp !== null
-          ? ' · 当地今日实况 ' + wmoToInfo(cityData.currentCode).icon + ' ' + cityData.currentTemp + '°C'
-          : '';
+        var unlockStr = getUnlockDateLabel(day.isoDate);
         return '<div class="weather-strip">' +
           '<div class="weather-main"><span>🌤️ ' + day.weatherCityLabel + ' 12月底常年参考</span>' +
           '<span class="weather-temp">' + fallback.hist + '</span>' +
-          '<span class="weather-meta">' + fallback.tip + liveNow + '（12/11起自动切换当日预报）</span></div>' +
+          '<span class="weather-meta">⏳ ' + shortDate + ' 预报将于 ' + unlockStr + ' 自动解锁 · ' + fallback.tip + '</span></div>' +
           '<button type="button" class="weather-refresh" data-refresh-weather="1">🔄 刷新</button>' +
         '</div>';
       }
