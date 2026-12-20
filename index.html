@@ -7,8 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>关西7日亲子家庭游·交互行程与预算地图（2026.12.26–2027.1.1）</title>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
 
   <style>
     :root {
@@ -1523,6 +1522,47 @@
       vertical-align: middle;
     }
 
+  
+    /* 手机端顶部双行自适应：5 个功能按钮等宽铺满，A+ 右上角独立，零裁切、免横滑 */
+    @media (max-width: 899px) {
+      .app-header {
+        position: relative;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 7px 10px 8px;
+        padding-top: max(7px, env(safe-area-inset-top, 7px));
+      }
+      .header-brand {
+        width: 100%;
+        padding-right: 42px;
+        position: relative;
+      }
+      .header-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 5px;
+        overflow-x: visible;
+      }
+      .header-actions .pill-btn {
+        justify-content: center;
+        padding: 6px 2px;
+        font-size: 11.5px;
+        gap: 3px;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      #btn-toggle-font {
+        position: absolute;
+        top: max(8px, env(safe-area-inset-top, 8px));
+        right: 10px;
+        padding: 5px 8px;
+        font-size: 11.5px;
+        z-index: 35;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1544,7 +1584,7 @@
         </button>
         <button id="btn-open-rules" type="button" class="pill-btn pill-rules">
           <span>🚄</span>
-          <span class="pill-label-short">JR大巴</span>
+          <span class="pill-label-short">交通</span>
           <span class="pill-label-full">JR·大巴·退税</span>
         </button>
         <button id="btn-open-cook" type="button" class="pill-btn pill-cook">
@@ -2142,7 +2182,7 @@
             queryName: 'Tempozan Marketplace Osaka',
             coord: [34.6560, 135.4285],
             image: IMG.tempozan,
-            time: isSandaOutlet ? '14:00–14:50' : '12:00–13:15',
+            time: '12:00–13:15',
             badges: [{ text: '紧邻海游馆', cls: 'st-food' }],
             summary: '出馆步行 2 分钟即达！里面有复古昭和风「浪花美食横丁」和海景餐厅，吃完 13:30 轻松回市区采购跨年大餐。',
             modalHtml:
@@ -2705,7 +2745,7 @@
                 queryName: 'Hokkyokusei Shinsaibashi Osaka',
                 coord: [34.6725, 135.4995],
                 image: IMG.omurice,
-                time: '12:00–13:15',
+                time: isSandaOutlet ? '14:00–14:50' : '12:00–13:15',
                 badges: [{ text: '含4家具体餐厅', cls: 'st-food' }],
                 summary: '放下行李步行几分钟吃午饭，补充体力开启下午自由购物！',
                 modalHtml:
@@ -3123,11 +3163,62 @@
 
       if (state.largeText) elBtnFont.classList.add('is-on');
 
-      /* 8. 地图初始化（默认 Esri 街道图保证 Canvas & GitHub Pages 稳定，支持切换日本国土地理院底图） */
+      /* 8. 地图初始化（异步多 CDN 容错加载 Leaflet，绝不阻塞页面打开） */
+      var leafletLoadStarted = false;
+      function loadLeafletAsync(onReady) {
+        if (typeof L !== 'undefined') { onReady(); return; }
+        if (leafletLoadStarted) return;
+        leafletLoadStarted = true;
+        var urls = [
+          'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+          'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+          'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'
+        ];
+        var idx = 0;
+        function tryNext() {
+          if (typeof L !== 'undefined') { onReady(); return; }
+          if (idx >= urls.length) {
+            elMapOffline.classList.add('is-show');
+            return;
+          }
+          var s = document.createElement('script');
+          s.src = urls[idx++];
+          s.async = true;
+          var done = false;
+          var timer = setTimeout(function () {
+            if (!done && typeof L === 'undefined') { done = true; tryNext(); }
+          }, 4500);
+          s.onload = function () {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            if (typeof L !== 'undefined') {
+              elMapOffline.classList.remove('is-show');
+              onReady();
+            } else {
+              tryNext();
+            }
+          };
+          s.onerror = function () {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            tryNext();
+          };
+          document.head.appendChild(s);
+        }
+        tryNext();
+      }
+
       function initMap() {
         try {
           if (typeof L === 'undefined') {
-            elMapOffline.classList.add('is-show');
+            loadLeafletAsync(function () {
+              if (!map) {
+                initMap();
+                renderAll();
+              }
+            });
             return;
           }
           var esriStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
