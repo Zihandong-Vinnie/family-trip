@@ -1466,6 +1466,63 @@
       .sheet-handle { display: none; }
       .kpi-grid { grid-template-columns: repeat(4, 1fr); }
     }
+  
+    /* 打包清单弹窗样式 */
+    .pill-pack {
+      background: #FEF3C7;
+      color: #92400E;
+      border-color: #FDE68A;
+    }
+    .pill-pack:hover { background: #FDE68A; }
+    .pack-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .pack-tab {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-light);
+      background: #fff;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .pack-tab.is-active {
+      background: var(--indigo-primary);
+      color: #fff;
+      border-color: var(--indigo-primary);
+    }
+    .pack-item-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+    }
+    .pack-item-title {
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    .pack-item-sub {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      line-height: 1.4;
+    }
+    .pack-cat-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #EEF2FF;
+      color: #3730A3;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
   </style>
 </head>
 <body>
@@ -1499,6 +1556,11 @@
           <span>✅</span>
           <span class="pill-label-short">核查</span>
           <span class="pill-label-full">核查&USJ</span>
+        </button>
+        <button id="btn-open-pack" type="button" class="pill-btn pill-pack">
+          <span>🧳</span>
+          <span class="pill-label-short">打包</span>
+          <span class="pill-label-full">打包清单</span>
         </button>
         <button id="btn-toggle-font" type="button" class="pill-btn pill-font" title="切换长辈大字模式">A+</button>
       </div>
@@ -1867,6 +1929,45 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 7: 关西7日亲子打包清单（可勾选自动保存） ==================== -->
+  <div id="packing-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">🧳 关西 7 日亲子打包清单（含婴儿推车）</h2>
+          <p class="modal-sub">12/26–1/1｜4大1小（60岁长辈 + 4岁娃）· 勾选进度自动保存在本机</p>
+        </div>
+        <button type="button" class="modal-close-x" data-close-modal="packing-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="packing-tabs" class="pack-tabs">
+          <button type="button" class="pack-tab is-active" data-pack-cat="全部">全部</button>
+          <button type="button" class="pack-tab" data-pack-cat="证件与支付">证件与支付</button>
+          <button type="button" class="pack-tab" data-pack-cat="冬日穿衣">冬日穿衣</button>
+          <button type="button" class="pack-tab" data-pack-cat="老人与4岁娃">老人与4岁娃</button>
+          <button type="button" class="pack-tab" data-pack-cat="数码与日用">数码与日用</button>
+        </div>
+        <div id="packing-container"></div>
+        <div class="info-box box-indigo" style="margin-top:14px;">
+          <h4>💡 打包 3 个省心提醒</h4>
+          <ul>
+            <li><strong>行李箱留白 + 宅急便：</strong>出发多空出半个大箱子装奥莱与心斋桥战利品；若 12/27 去神户三田奥莱，12/26 晚在大仓前台办宅急便寄大箱直达京都酒店最轻松。</li>
+            <li><strong>不用从国内背：</strong>洗发水、沐浴露、拖鞋、牙刷与 MIMARU 厨具酒店均配齐；暖宝宝、足贴、儿童口罩落地便利店/药妆店随手买。</li>
+            <li><strong>免税品规矩：</strong>药妆/零食免税封袋在日本境内不可拆封，液体类免税品回程须托运，提前留好箱子外层空间方便机场核验。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="packing-progress" style="font-size:11.5px; color:#718096; font-weight:700;">已打包 0 / 24 项</span>
+        <div style="display:flex; gap:8px;">
+          <button id="btn-reset-packing" type="button" class="btn-locate" style="padding:7px 11px; font-size:12px;">重置勾选</button>
+          <button type="button" class="modal-btn-primary" data-close-modal="packing-modal">关闭清单</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     (function () {
@@ -1939,6 +2040,17 @@
       var CATEGORY_ORDER = ['all', '住宿', '吃饭', '景点', '购物', '交通'];
 
       /* 4. 可切换备选方案库（Day 4 购物 4 选 1 + Day 6 跨年活动 4 选 1） */
+      var DAY2_PLANS = {
+        classic: {
+          label: '⚓ 原方案：神户港 + 铁道博物馆',
+          bannerNote: '原定轻松路线：上午美利坚公园+面包超人，下午京都铁道博物馆；Day 4 保留大阪门真奥莱选项'
+        },
+        sanda: {
+          label: '🛍️ 新方案：神户三田奥莱 + 直达京都',
+          bannerNote: '10:00–15:00 逛神户三田奥莱 → 15:20 直达巴士赴京都；京都铁道博物馆自动顺移至 Day 4 上午，Day 4 不再去大阪奥莱'
+        }
+      };
+
       var DAY4_SHOP_PLANS = {
         shinsaibashi: {
           label: '心斋桥+大丸（推荐）',
@@ -2030,7 +2142,7 @@
             queryName: 'Tempozan Marketplace Osaka',
             coord: [34.6560, 135.4285],
             image: IMG.tempozan,
-            time: '12:00–13:15',
+            time: isSandaOutlet ? '14:00–14:50' : '12:00–13:15',
             badges: [{ text: '紧邻海游馆', cls: 'st-food' }],
             summary: '出馆步行 2 分钟即达！里面有复古昭和风「浪花美食横丁」和海景餐厅，吃完 13:30 轻松回市区采购跨年大餐。',
             modalHtml:
@@ -2168,7 +2280,9 @@
 
       /* 5. 基础 7 日行程数据（Day 4 购物 & Day 6 活动动态注入） */
       function buildItineraryData() {
-        var shopPlan = DAY4_SHOP_PLANS[state.day4Shop] || DAY4_SHOP_PLANS.shinsaibashi;
+        var isSandaOutlet = state.day2Plan === 'sanda';
+        var effectiveDay4Key = (isSandaOutlet && state.day4Shop === 'outlets') ? 'shinsaibashi' : state.day4Shop;
+        var shopPlan = DAY4_SHOP_PLANS[effectiveDay4Key] || DAY4_SHOP_PLANS.shinsaibashi;
         var d6Plan = DAY6_PLANS[state.day6Plan] || DAY6_PLANS.kaiyukan;
 
         return [
@@ -2261,9 +2375,89 @@
             fullLabel: 'Day 2',
             date: '12/27 周日',
             isoDate: '2026-12-27',
-            title: '神户港漫步 → 新干线/JR赴京都 → 铁道博物馆',
+            title: isSandaOutlet ? '神户三田奥莱（210+店） → 直达巴士赴京都' : '神户港漫步 → 新干线/JR赴京都 → 铁道博物馆',
             dayColor: '#D97706',
-            items: [
+            switcherType: 'day2Plan',
+            items: isSandaOutlet ? [
+              {
+                id: 'd2-sanda-bus',
+                type: 'transport',
+                category: '交通',
+                title: '08:45 神户大仓退房 → 三宫神姬巴士直奔神户三田奥莱',
+                queryName: 'Shinki Bus Kobe Sannomiya Bus Terminal',
+                routeCoords: [[34.6852, 135.1886], [34.6946, 135.1955], [34.8617, 135.1942]],
+                time: '08:45 出发 → 09:50 抵奥莱',
+                mode: '🚌 酒店班车/打车至三宫 + 神姬直达巴士',
+                shortBadge: '🚌 约50分直达',
+                duration: '三宫出发约 50 分钟',
+                budget: '约 ¥130（成人约¥700×4，4岁免）',
+                badges: [{ text: '建议大箱走宅急便', cls: 'st-core' }],
+                summary: '退房后乘酒店班车（或打2辆车5分钟）到神姬巴士三宫总站，乘直达巴士约50分钟抵神户三田奥莱。强烈建议 12/26 晚在大仓前台办宅急便把大箱直寄京都五条假日酒店，轻装逛买！',
+                modalHtml: '<div class="info-box box-indigo"><h4>🧳 轻装秘诀与年末提醒</h4><p>① <strong>大件行李宅急便：</strong>12/26 晚上办入住时即可问酒店前台寄次日达京都五条假日酒店，彻底解放双手；如随身带箱，奥莱园区内也设有大号投币寄存柜。<br>② <strong>年末路况：</strong>12/27 为周日，高速偶有小拥堵，早出发可稳稳赶上 10:00 开门第一波。</p></div>'
+              },
+              {
+                id: 'd2-sanda-outlet',
+                type: 'place',
+                category: '购物',
+                title: '神户三田奥特莱斯（210+ 品牌 + 园区午餐）',
+                queryName: 'Kobe-Sanda Premium Outlets',
+                coord: [34.8617, 135.1942],
+                image: IMG.outlets,
+                time: '10:00–15:00',
+                badges: [{ text: '12/27 10:00-20:00开', cls: 'st-booked' }, { text: '210+品牌', cls: 'st-shop' }],
+                summary: '关西人气老牌奥莱（Nike / Adidas / Coach / Polo / Beams / 乐高等），连廊直通大型 AEON Mall，给足 5 小时逛街 + 吃午饭，选此方案后 Day 4 不再重复去大阪奥莱！',
+                taxi: { jpName: '神戸三田プレミアム・アウトレット', jpAddr: '兵庫県神戸市北区上津台7-3', jpNote: '神戸三田プレミアム・アウトレットまでお願いします。' },
+                modalHtml: '<div class="info-box box-indigo"><h4>🛍️ 逛买与带娃贴士</h4><ul><li><strong>冬日保暖：</strong>神户三田为美式室外街区，山边风较凉，给老人和 4 岁娃备好防风羽绒服与帽子；逛冷了可直接走天桥进隔壁全室内 <strong>AEON Mall</strong> 暖气区吃午饭或休息。</li><li><strong>免税与童车：</strong>多数品牌满 ¥5,500 可退税（记得带护照原件）；服务中心可租借婴儿推车。</li></ul></div>'
+              },
+              {
+                id: 'd2-sanda-kyoto',
+                type: 'transport',
+                category: '交通',
+                title: '15:20 神姬高速巴士直达 → 京都站八条口',
+                queryName: 'Kyoto Station Hachijo Exit',
+                routeCoords: [[34.8617, 135.1942], [34.9838, 135.7588]],
+                time: '15:20 发车 → 16:35 抵京都站',
+                mode: '🚌 神姬高速巴士（免换乘直达）',
+                shortBadge: '🚌 75-95分 · 直达京都站',
+                duration: '约 75–95 分钟',
+                budget: '约 ¥265（成人¥1,600×4，4岁免）',
+                badges: [{ text: '免换乘', cls: 'st-booked' }, { text: '行李放底舱', cls: 'st-core' }],
+                summary: '奥莱门口直接上车直达京都站八条口，大件行李和战利品全放巴士底舱！奥莱出发班次无需提前预约（按座位先到先得），建议 15:00 左右提前到巴士站台排队。',
+                modalHtml: '<p><strong>贴士：</strong>15:20 为神姬巴士「三田—京都线」直达班次，单程成人 ¥1,600（4岁不占座免费）。若遇周末满座或临时想提早/推迟离开，也可坐巴士回三宫站换乘 JR 新快速（52分钟）或新神户坐新干线（28分钟）赴京都。</p>'
+              },
+              {
+                id: 'd2-hotel',
+                type: 'place',
+                category: '住宿',
+                title: '京都五条假日酒店 Holiday Inn Kyoto Gojo',
+                queryName: 'Holiday Inn Kyoto Gojo',
+                coord: [34.9956, 135.7568],
+                image: IMG.kyotoExt,
+                gallery: [{ src: IMG.kyotoExt, cap: '京都五条假日酒店外观' }, { src: IMG.kyotoRoom, cap: '已订：标准双床房含沙发' }],
+                time: '16:50 直接办理入住',
+                badges: [{ text: '已订 ¥4,690.92', cls: 'st-booked' }, { text: '2晚含早', cls: 'st-core' }],
+                summary: '16:35 抵京都站八条口后打 2 辆车 5 分钟直达酒店，此时房间已全部备好，直接办理入住放下战利品歇脚！（原下午铁道博物馆已自动顺移至 Day 4 上午 10:00）',
+                taxi: { jpName: 'ホリデイ・イン京都五条', jpAddr: '京都府京都市下京区五条通新町東入東錺屋町179', jpNote: 'ホリデイ・イン京都五条までお願いします。' },
+                modalHtml: '<div class="info-box box-indigo"><h4>🏨 已订住宿信息</h4><p><strong>入离时间：</strong>入住 15:00 ／ 退房 11:00（2间2晚含早，¥4,690.92）<br><strong>日文地址：</strong>京都市下京区五条通新町東入東錺屋町179</p></div>'
+              },
+              {
+                id: 'd2-dinner',
+                type: 'place',
+                category: '吃饭',
+                title: '京都站伊势丹晚餐（4家精选备选）',
+                queryName: 'JR Kyoto Isetan',
+                coord: [34.9858, 135.7588],
+                image: IMG.kyotoStation,
+                time: '17:45–19:30',
+                badges: [{ text: '含4家具体餐厅', cls: 'st-food' }],
+                summary: '放好战利品轻装去京都站伊势丹（或在酒店附近）吃顿热乎晚餐，4 家精选餐厅老少皆宜！',
+                modalHtml:
+                  '<div class="rest-card"><div class="rest-card-head"><span class="rest-name">① 名代猪排 かつくら（The Cube 11F）</span><span class="rest-price">人均 ¥100–130</span></div><p class="rest-meta">📍 站内步行 3 分钟｜京都招牌现磨芝麻炸猪排。</p></div>' +
+                  '<div class="rest-card"><div class="rest-card-head"><span class="rest-name">② 东洋亭百年汉堡排（伊势丹 11F）</span><span class="rest-price">人均 ¥100–150</span></div><p class="rest-meta">📍 锡纸炖汉堡排配整颗冰镇番茄沙拉，老人小孩都超爱。</p></div>' +
+                  '<div class="rest-card"><div class="rest-card-head"><span class="rest-name">③ 京都拉面小路（伊势丹 10F）</span><span class="rest-price">人均 ¥50–70</span></div><p class="rest-meta">📍 汇集日本各地名店拉面，无需预约出餐快。</p></div>' +
+                  '<div class="rest-card"><div class="rest-card-head"><span class="rest-name">④ 松山阁 / 志津屋京都特色面包（顺买次日小食）</span><span class="rest-price">人均 ¥30–120</span></div><p class="rest-meta">📍 站内即可买到京都老牌牛肉三明治与点心。</p></div>'
+              }
+            ] : [
               {
                 id: 'd2-meriken',
                 type: 'place',
@@ -2453,24 +2647,39 @@
             fullLabel: 'Day 4',
             date: '12/29 周二',
             isoDate: '2026-12-29',
-            title: '京都 → 大阪 + 自由切换大阪购物商圈',
+            title: isSandaOutlet ? '京都铁道博物馆（上午） → 大阪 + 市区商圈' : '京都 → 大阪 + 自由切换大阪购物商圈',
             dayColor: '#2563EB',
             switcherType: 'day4Shop',
-            items: [
+            items: (isSandaOutlet ? [
+              {
+                id: 'd4-museum',
+                type: 'place',
+                category: '景点',
+                title: '京都铁道博物馆【爱火车必去 · 从 Day 2 顺移】',
+                queryName: 'Kyoto Railway Museum',
+                coord: [34.9870, 135.7426],
+                image: IMG.trainMus,
+                time: '10:00–12:15',
+                badges: [{ text: '12/29正常开馆', cls: 'st-booked' }, { text: '全室内恒温', cls: 'st-core' }],
+                summary: '酒店吃完早餐退房、行李暂存前台，打 2 辆车 10 分钟 10:00 开馆第一批进场人最少！50余辆真火车+超大沙盘，全室内恒温无障碍，4大1小门票约 ¥257。',
+                taxi: { jpName: '京都鉄道博物館', jpAddr: '京都府京都市下京区観喜寺町', jpNote: '京都鉄道博物館の入口までお願いします。' },
+                modalHtml: '<div class="info-box box-emerald"><h4>🚂 顺移至 Day 4 上午的优势</h4><p>① 12/29（周二）官方正常开放（12/30–1/1 才休馆）；<br>② 10:00 开门第一波进馆比下午人少得多，体验更好；<br>③ 12:15 逛完再去大阪，抵达 MIMARU 公寓刚好临近 15:00 入住，且 Day 2 已逛过神户三田奥莱，下午专注心斋桥/梅田/难波市区逛街不赶路！</p></div>'
+              }
+            ] : []).concat([
               {
                 id: 'd4-trans',
                 type: 'transport',
                 category: '交通',
-                title: '10:00 京都五条 → 大阪心斋桥（阪急直通堺筋线）',
+                title: isSandaOutlet ? '12:30 京都五条 → 大阪心斋桥（取行李赴大阪）' : '10:00 京都五条 → 大阪心斋桥（阪急直通堺筋线）',
                 queryName: 'Nagahoribashi Station Osaka',
                 routeCoords: [[34.9956, 135.7568], [35.0036, 135.7596], [34.6736, 135.5067]],
-                time: '10:00 出发 → 11:20 抵公寓',
+                time: isSandaOutlet ? '12:30 出发 → 13:50 抵公寓' : '10:00 出发 → 11:20 抵公寓',
                 mode: '🚕 打车5分 + 🚆 阪急直通堺筋线',
                 shortBadge: '🚆 55-65分 · 免梅田换乘',
                 duration: '约 55–65 分钟',
                 budget: '约 ¥108 + 短途打车（4岁免）',
                 badges: [{ text: '避开梅田迷宫', cls: 'st-core' }],
-                summary: '吃完酒店免费早餐 10:00 退房，打 2 辆车 5 分钟到阪急乌丸站，乘阪急直通大阪地铁堺筋线抵「长堀桥站」（¥650/成人，4岁免）。',
+                summary: isSandaOutlet ? '逛完铁道博物馆回酒店取行李，打 2 辆车 5 分钟到阪急乌丸站，乘阪急直通堺筋线抵「长堀桥站」（¥650/成人，4岁免），到公寓刚好临近入住！' : '吃完酒店免费早餐 10:00 退房，打 2 辆车 5 分钟到阪急乌丸站，乘阪急直通大阪地铁堺筋线抵「长堀桥站」（¥650/成人，4岁免）。',
                 modalHtml: '<p><strong>备选走法：</strong>从京都站坐 JR 新快速 29 分钟到大阪站，再打 2 辆车 15 分钟直达公寓门口；或前一天直接用酒店宅急便把大箱寄去 MIMARU。</p>'
               },
               {
@@ -2482,7 +2691,7 @@
                 coord: [34.6736, 135.5067],
                 image: IMG.mimaruExt,
                 gallery: [{ src: IMG.mimaruExt, cap: 'MIMARU 大阪心斋桥 East 外观' }, { src: IMG.mimaruRoom, cap: '已订：58㎡两房日式家庭公寓' }],
-                time: '11:30 寄存行李（连住3晚）',
+                time: isSandaOutlet ? '13:50 抵公寓放行李（15:00入住）' : '11:30 寄存行李（连住3晚）',
                 badges: [{ text: '已订 ¥10,388.44', cls: 'st-booked' }, { text: '可做日式便餐', cls: 'st-core' }],
                 summary: '12/29–1/1 连住 3 晚！两房一厅 58㎡ 带厨房、大餐桌与冰箱，买多随时步行回房放，晚上也能买和牛/刺身回来轻松开锅！',
                 taxi: { jpName: 'MIMARU大阪 心斎橋EAST', jpAddr: '大阪府大阪市中央区東心斎橋1-7-9', jpNote: 'ミマル大阪 心斎橋イーストまでお願いします。' },
@@ -2513,7 +2722,7 @@
                 queryName: shopPlan.queryName,
                 coord: shopPlan.coord,
                 image: shopPlan.image,
-                time: '13:30–17:30',
+                time: isSandaOutlet ? '15:00–17:45' : '13:30–17:30',
                 badges: shopPlan.badges,
                 summary: shopPlan.summary,
                 taxi: shopPlan.taxi,
@@ -2536,7 +2745,7 @@
                   '<div class="rest-card"><div class="rest-card-head"><span class="rest-name">③ 美津の大阪烧 / 千房 道顿堀店</span><span class="rest-price">人均 ¥80–120</span></div><p class="rest-meta">📍 地道铁板大阪烧，千房可提前订座。</p></div>' +
                   '<div class="rest-card"><div class="rest-card-head"><span class="rest-name">④ 【本地体验】回 MIMARU 做手卷寿司派对 / 日式锅物</span><span class="rest-price">全家 ¥220–320</span></div><p class="rest-meta">📍 逛累了直接去超市买刺身+醋饭+海苔，脱鞋围坐大餐桌边玩边吃！</p></div>'
               }
-            ]
+            ])
           },
           {
             id: 'day5',
@@ -2752,14 +2961,47 @@
         { id: 'c8', text: '1/1 退房前将所有退税商品集中装袋放外层，机场先海关核验再托运' }
       ];
 
+      /* 6b. 关西7日亲子打包清单定义（含婴儿推车） */
+      var PACKING_ITEMS = [
+        { id: 'p-doc-1', cat: '证件与支付', label: '5人护照原件 + 签证/电子签打印件', sub: '退税、办入住、买票都需原件，建议手机再存一份照片' },
+        { id: 'p-doc-2', cat: '证件与支付', label: 'Visit Japan Web 入境与海关二维码', sub: '出发前填好全员信息并截图保存，落地关西机场更省时间' },
+        { id: 'p-doc-3', cat: '证件与支付', label: '机票、酒店与餐厅预订单', sub: '大仓、京都五条假日、MIMARU 及 12/26 Kobe Plaisir 预约单' },
+        { id: 'p-doc-4', cat: '证件与支付', label: 'USJ 门票二维码（提前绑进官方 App）', sub: '12/30 入园直接扫码抢任天堂园区整理券' },
+        { id: 'p-doc-5', cat: '证件与支付', label: '信用卡（Visa/Mastercard）+ 日元现金', sub: '备 5–8 万日元现金，用于小店、神姬巴士、寺庙和寄存柜' },
+        { id: 'p-doc-6', cat: '证件与支付', label: '日本流量卡 / eSIM / 国际漫游', sub: '提前开通，确保落地就能直接看地图与行程页' },
+
+        { id: 'p-cl-1', cat: '冬日穿衣', label: '防风羽绒服（每人 1 件）', sub: 'USJ、神户海港与神户三田奥莱室外风大，防风最关键' },
+        { id: 'p-cl-2', cat: '冬日穿衣', label: '洋葱式内搭（保暖内衣 + 卫衣/毛衣）', sub: '日本地铁、商场和餐厅暖气很足，进门方便脱穿不易捂汗' },
+        { id: 'p-cl-3', cat: '冬日穿衣', label: '帽子、围巾、手套', sub: '早晚逛清水寺、USJ 排队和奥莱室外街区给老人和娃保暖' },
+        { id: 'p-cl-4', cat: '冬日穿衣', label: '舒适防滑运动鞋', sub: '日均步数较高，务必穿磨合好的旧鞋' },
+        { id: 'p-cl-5', cat: '冬日穿衣', label: '4–5 天换洗贴身衣物与厚袜子', sub: '后 3 晚住 MIMARU 公寓有洗衣设施，不必塞满 7 天量' },
+        { id: 'p-cl-6', cat: '冬日穿衣', label: '泳衣与泳帽（若 12/31 选去 Spa World）', sub: '确定去恒温水上乐园建议自带，只去海游馆可跳过' },
+
+        { id: 'p-fm-1', cat: '老人与4岁娃', label: '婴儿推车（轻便折叠伞车 + 防风罩/挂钩）', sub: 'USJ、奥莱和心斋桥走累了娃随时能坐着午睡，还能挂购物袋；机舱口可免费托运' },
+        { id: 'p-fm-2', cat: '老人与4岁娃', label: '老人常用处方药 + 家庭常备药', sub: '处方药放随身包；退烧、感冒、肠胃药和创可贴备齐' },
+        { id: 'p-fm-3', cat: '老人与4岁娃', label: '儿童保温水杯 + 少量便携零食', sub: '日本餐厅多提供冰水，坐巴士和排队时很实用' },
+        { id: 'p-fm-4', cat: '老人与4岁娃', label: '娃的随身备用裤子/袜子 + 湿巾', sub: '随身包放 1 套，应对打湿或弄脏的突发情况' },
+        { id: 'p-fm-5', cat: '老人与4岁娃', label: '暖宝宝（贴身款 + 足底款）', sub: 'USJ 和神户三田奥莱很管用，也可落地日本便利店直接买' },
+        { id: 'p-fm-6', cat: '老人与4岁娃', label: '护膝或舒缓足贴', sub: '长辈逛完清水寺和 USJ 晚上回酒店放松很舒服' },
+
+        { id: 'p-tc-1', cat: '数码与日用', label: '充电宝（必须随身登机）+ 多口充电头', sub: '单块不超过 100Wh；USJ 刷 App 和导航耗电快，建议带 2 个' },
+        { id: 'p-tc-2', cat: '数码与日用', label: '三脚转两脚转换插头（如需）', sub: '日本为两脚扁插（100V），手机/相机两脚充电头可直接插' },
+        { id: 'p-tc-3', cat: '数码与日用', label: '高保湿面霜、润唇膏与护手霜', sub: '日本冬季室内开暖气非常干，老人和小孩容易起皮' },
+        { id: 'p-tc-4', cat: '数码与日用', label: '轻便折叠购物袋 + 半空行李箱', sub: '奥莱和心斋桥买完免税品不能拆封，提前留好箱子空间' },
+        { id: 'p-tc-5', cat: '数码与日用', label: '轻便折叠雨伞（2–3 把）', sub: '12 月底关西偶有阵雨，随身放包里省得临时买' },
+        { id: 'p-tc-6', cat: '数码与日用', label: '衣物压缩袋 / 收纳分装袋', sub: '回程打包羽绒服和战利品，能省出不少空间' }
+      ];
+
       /* 7. 应用状态（持久化至 localStorage） */
       var state = {
+        day2Plan: safeGet('kansai_day2Plan', 'classic'),
         day4Shop: safeGet('kansai_day4Shop', 'shinsaibashi'),
         day6Plan: safeGet('kansai_day6Plan', 'kaiyukan'),
         largeText: safeGet('kansai_largeText', false),
         fxRate: safeGet('kansai_fxRate', 4.14),
         expenses: safeGet('kansai_expenses', []),
-        checks: safeGet('kansai_checks', {})
+        checks: safeGet('kansai_checks', {}),
+        packing: safeGet('kansai_packing', {})
       };
 
       if (state.largeText) document.body.classList.add('large-text');
@@ -2876,6 +3118,8 @@
       var elRulesModal = document.getElementById('rules-modal');
       var elCookModal = document.getElementById('cook-modal');
       var elVerifyModal = document.getElementById('verify-modal');
+      var elPackingModal = document.getElementById('packing-modal');
+      var currentPackCat = '全部';
 
       if (state.largeText) elBtnFont.classList.add('is-on');
 
@@ -3224,6 +3468,42 @@
         });
       }
 
+      /* 13b. 渲染关西7日亲子打包清单 */
+      function renderPackingList() {
+        var container = document.getElementById('packing-container');
+        var prog = document.getElementById('packing-progress');
+        if (!container || !prog) return;
+        var totalDone = 0;
+        PACKING_ITEMS.forEach(function (item) {
+          if (state.packing[item.id]) totalDone += 1;
+        });
+        var visible = currentPackCat === '全部'
+          ? PACKING_ITEMS
+          : PACKING_ITEMS.filter(function (item) { return item.cat === currentPackCat; });
+
+        container.innerHTML = visible.map(function (item) {
+          var checked = !!state.packing[item.id];
+          var badge = currentPackCat === '全部' ? '<span class="pack-cat-badge">' + item.cat + '</span>' : '';
+          return '<label class="check-item' + (checked ? ' is-done' : '') + '">' +
+            '<input type="checkbox" data-pack-id="' + item.id + '"' + (checked ? ' checked' : '') + ' />' +
+            '<span class="pack-item-wrap">' +
+              '<span class="pack-item-title">' + item.label + badge + '</span>' +
+              '<span class="pack-item-sub">' + item.sub + '</span>' +
+            '</span>' +
+          '</label>';
+        }).join('');
+
+        prog.textContent = '已打包 ' + totalDone + ' / ' + PACKING_ITEMS.length + ' 项';
+
+        container.querySelectorAll('input[data-pack-id]').forEach(function (cb) {
+          cb.addEventListener('change', function () {
+            state.packing[cb.getAttribute('data-pack-id')] = cb.checked;
+            safeSet('kansai_packing', state.packing);
+            renderPackingList();
+          });
+        });
+      }
+
       /* 13. 渲染可勾选清单 */
       function renderChecklist() {
         var container = document.getElementById('checklist-container');
@@ -3461,13 +3741,30 @@
 
       /* 15. 渲染左侧时间轴卡片 + Day 4/Day 6 一键切换条 */
       function buildSwitcherHtml(day) {
+        if (day.switcherType === 'day2Plan') {
+          var d2Pills = Object.keys(DAY2_PLANS).map(function (k) {
+            var p = DAY2_PLANS[k];
+            var sel = state.day2Plan === k ? ' is-selected' : '';
+            return '<button type="button" class="plan-pill' + sel + '" data-switch-d2="' + k + '">' + p.label + '</button>';
+          }).join('');
+          var activeD2 = DAY2_PLANS[state.day2Plan] || DAY2_PLANS.classic;
+          return '<div class="plan-switcher"><div class="plan-switcher-label"><span>🏷️ 12/27 行程 2 选 1（自动联动 Day 4 铁道博物馆与奥莱）</span></div><div class="plan-pills">' + d2Pills + '</div><div style="font-size:11px; color:#4A5568; margin-top:5px; font-weight:600;">' + activeD2.bannerNote + '</div></div>';
+        }
         if (day.switcherType === 'day4Shop') {
-          var pills = Object.keys(DAY4_SHOP_PLANS).map(function (k) {
+          var isSanda = state.day2Plan === 'sanda';
+          var effectiveShop = (isSanda && state.day4Shop === 'outlets') ? 'shinsaibashi' : state.day4Shop;
+          var shopKeys = Object.keys(DAY4_SHOP_PLANS).filter(function (k) {
+            return !(isSanda && k === 'outlets');
+          });
+          var pills = shopKeys.map(function (k) {
             var p = DAY4_SHOP_PLANS[k];
-            var sel = state.day4Shop === k ? ' is-selected' : '';
+            var sel = effectiveShop === k ? ' is-selected' : '';
             return '<button type="button" class="plan-pill' + sel + '" data-switch-shop="' + k + '">' + p.label + '</button>';
           }).join('');
-          return '<div class="plan-switcher"><div class="plan-switcher-label"><span>🛍️ 一键切换下午购物商圈（地图同步更新）</span></div><div class="plan-pills">' + pills + '</div></div>';
+          var d4Note = isSanda
+            ? '<div style="font-size:11px; color:#1E40AF; margin-top:5px; font-weight:600;">✅ 已选 Day 2 去神户三田奥莱：Day 4 自动隐藏大阪奥莱，上午顺游京都铁道博物馆</div>'
+            : '';
+          return '<div class="plan-switcher"><div class="plan-switcher-label"><span>🛍️ 一键切换下午购物商圈（地图同步更新）</span></div><div class="plan-pills">' + pills + '</div>' + d4Note + '</div>';
         }
         if (day.switcherType === 'day6Plan') {
           var d6Pills = Object.keys(DAY6_PLANS).map(function (k) {
@@ -3526,6 +3823,17 @@
             buildWeatherStripHtml(day) +
             buildSwitcherHtml(day);
 
+          elDayBanner.querySelectorAll('[data-switch-d2]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.day2Plan = btn.getAttribute('data-switch-d2');
+              safeSet('kansai_day2Plan', state.day2Plan);
+              if (state.day2Plan === 'sanda' && state.day4Shop === 'outlets') {
+                state.day4Shop = 'shinsaibashi';
+                safeSet('kansai_day4Shop', state.day4Shop);
+              }
+              renderAll();
+            });
+          });
           elDayBanner.querySelectorAll('[data-switch-shop]').forEach(function (btn) {
             btn.addEventListener('click', function () {
               state.day4Shop = btn.getAttribute('data-switch-shop');
@@ -3934,6 +4242,24 @@
       document.getElementById('btn-open-verify').addEventListener('click', function () {
         renderChecklist();
         openModal(elVerifyModal);
+      });
+      document.getElementById('btn-open-pack').addEventListener('click', function () {
+        renderPackingList();
+        openModal(elPackingModal);
+      });
+      document.getElementById('packing-tabs').querySelectorAll('[data-pack-cat]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentPackCat = btn.getAttribute('data-pack-cat');
+          document.getElementById('packing-tabs').querySelectorAll('[data-pack-cat]').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          renderPackingList();
+        });
+      });
+      document.getElementById('btn-reset-packing').addEventListener('click', function () {
+        state.packing = {};
+        safeSet('kansai_packing', state.packing);
+        renderPackingList();
       });
 
       elBtnFont.addEventListener('click', function () {
