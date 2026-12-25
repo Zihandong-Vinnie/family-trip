@@ -1,118 +1,112 @@
 {
-  "updatedAt": "12/24 12:00",
+  "updatedAt": "12/25 11:53",
   "cities": {
     "kobe": {
-      "currentTemp": 13,
-      "currentCode": 0,
+      "currentTemp": 8,
+      "currentCode": 63,
       "daily": {
-        "2026-12-24": {
-          "code": 3,
-          "max": 13,
-          "min": 8,
-          "rain": 98
-        },
         "2026-12-25": {
           "code": 63,
           "max": 10,
-          "min": 7,
+          "min": 6,
           "rain": 100
         },
         "2026-12-26": {
-          "code": 63,
-          "max": 7,
-          "min": 1,
-          "rain": 78
-        },
-        "2026-12-27": {
-          "code": 51,
+          "code": 53,
           "max": 6,
           "min": 1,
-          "rain": 2
+          "rain": 76
+        },
+        "2026-12-27": {
+          "code": 1,
+          "max": 4,
+          "min": 0,
+          "rain": 0
         },
         "2026-12-28": {
           "code": 51,
-          "max": 8,
-          "min": 1,
-          "rain": 12
+          "max": 9,
+          "min": 0,
+          "rain": 16
         },
         "2026-12-29": {
           "code": 51,
           "max": 10,
-          "min": 4,
-          "rain": 6
+          "min": 5,
+          "rain": 16
         },
         "2026-12-30": {
-          "code": 2,
-          "max": 8,
+          "code": 3,
+          "max": 9,
           "min": 3,
           "rain": 2
         },
         "2026-12-31": {
-          "code": 3,
-          "max": 9,
+          "code": 80,
+          "max": 8,
           "min": 4,
-          "rain": 24
+          "rain": 63
         },
         "2027-01-01": {
-          "code": 3,
-          "max": 9,
-          "min": 4,
-          "rain": 18
+          "code": 80,
+          "max": 10,
+          "min": 1,
+          "rain": 59
         },
         "2027-01-02": {
-          "code": 3,
-          "max": 6,
-          "min": 0,
-          "rain": 5
+          "code": 51,
+          "max": 3,
+          "min": -1,
+          "rain": 6
         },
         "2027-01-03": {
           "code": 3,
-          "max": 7,
-          "min": 0,
-          "rain": 8
+          "max": 6,
+          "min": -1,
+          "rain": 7
         },
         "2027-01-04": {
-          "code": 3,
-          "max": 9,
-          "min": 3,
-          "rain": 8
+          "code": 51,
+          "max": 11,
+          "min": 5,
+          "rain": 6
         },
         "2027-01-05": {
-          "code": 51,
-          "max": 15,
-          "min": 7,
-          "rain": 14
+          "code": 1,
+          "max": 8,
+          "min": 2,
+          "rain": 20
         },
         "2027-01-06": {
-          "code": 51,
-          "max": 9,
-          "min": 3,
-          "rain": 12
+          "code": 0,
+          "max": 8,
+          "min": 2,
+          "rain": 20
         },
         "2027-01-07": {
-          "code": 51,
-          "max": 6,
-          "min": 2,
-          "rain": 14
+          "code": 55,
+          "max": 12,
+          "min": 4,
+          "rain": 8
         },
         "2027-01-08": {
+          "code": 53,
+          "max": 12,
+          "min": 4,
+          "rain": 8
+        },
+        "2027-01-09": {
           "code": 3,
-          "max": 9,
-          "min": 3,
-          "rain": 19
+          "max": 10,
+          "min": 4,
+          "rain": 20
         }
       }
     },
     "kyoto": {
-      "currentTemp": 14,
-      "currentCode": 0,
+      "currentTemp": 8,
+      "currentCode": 63,
       "daily": {
-        "2026-12-24": {
-          "code": 53,
-          "max": 14,
-          "min": 6,
-          "rain": 100
-        },
         "2026-12-25": {
           "code": 63,
           "max": 8,
@@ -120,104 +114,104 @@
           "rain": 100
         },
         "2026-12-26": {
-          "code": 61,
-          "max": 6,
+          "code": 71,
+          "max": 7,
           "min": 0,
-          "rain": 70
+          "rain": 92
         },
         "2026-12-27": {
-          "code": 51,
-          "max": 6,
-          "min": -2,
-          "rain": 29
-        },
-        "2026-12-28": {
-          "code": 3,
-          "max": 9,
-          "min": -3,
-          "rain": 0
-        },
-        "2026-12-29": {
-          "code": 2,
-          "max": 10,
+          "code": 1,
+          "max": 5,
           "min": -1,
           "rain": 16
         },
-        "2026-12-30": {
+        "2026-12-28": {
           "code": 2,
-          "max": 8,
+          "max": 9,
+          "min": -3,
+          "rain": 2
+        },
+        "2026-12-29": {
+          "code": 53,
+          "max": 9,
+          "min": 0,
+          "rain": 12
+        },
+        "2026-12-30": {
+          "code": 3,
+          "max": 9,
           "min": -1,
           "rain": 2
         },
         "2026-12-31": {
-          "code": 3,
-          "max": 9,
-          "min": -1,
-          "rain": 27
+          "code": 80,
+          "max": 8,
+          "min": -2,
+          "rain": 62
         },
         "2027-01-01": {
-          "code": 45,
-          "max": 10,
-          "min": -2,
-          "rain": 24
+          "code": 80,
+          "max": 11,
+          "min": 1,
+          "rain": 60
         },
         "2027-01-02": {
-          "code": 51,
-          "max": 6,
-          "min": -1,
-          "rain": 6
+          "code": 1,
+          "max": 2,
+          "min": -2,
+          "rain": 12
         },
         "2027-01-03": {
           "code": 1,
-          "max": 7,
-          "min": -3,
-          "rain": 6
+          "max": 6,
+          "min": -2,
+          "rain": 8
         },
         "2027-01-04": {
-          "code": 45,
-          "max": 9,
-          "min": -3,
-          "rain": 6
+          "code": 3,
+          "max": 10,
+          "min": 0,
+          "rain": 4
         },
         "2027-01-05": {
-          "code": 51,
-          "max": 14,
-          "min": 3,
-          "rain": 19
+          "code": 3,
+          "max": 9,
+          "min": -1,
+          "rain": 17
         },
         "2027-01-06": {
           "code": 3,
           "max": 9,
-          "min": 1,
-          "rain": 14
+          "min": -2,
+          "rain": 22
         },
         "2027-01-07": {
-          "code": 2,
-          "max": 7,
+          "code": 61,
+          "max": 9,
           "min": -1,
-          "rain": 16
+          "rain": 10
         },
         "2027-01-08": {
+          "code": 55,
+          "max": 12,
+          "min": 3,
+          "rain": 11
+        },
+        "2027-01-09": {
           "code": 3,
           "max": 10,
-          "min": 2,
-          "rain": 23
+          "min": 3,
+          "rain": 26
         }
       }
     },
     "osaka": {
-      "currentTemp": 13,
-      "currentCode": 0,
+      "currentTemp": 8,
+      "currentCode": 63,
       "daily": {
-        "2026-12-24": {
-          "code": 51,
-          "max": 14,
-          "min": 7,
-          "rain": 94
-        },
         "2026-12-25": {
           "code": 63,
-          "max": 9,
+          "max": 11,
           "min": 7,
           "rain": 100
         },
@@ -225,85 +219,91 @@
           "code": 61,
           "max": 8,
           "min": 2,
-          "rain": 73
+          "rain": 65
         },
         "2026-12-27": {
-          "code": 2,
-          "max": 7,
+          "code": 0,
+          "max": 5,
           "min": 1,
-          "rain": 0
+          "rain": 2
         },
         "2026-12-28": {
           "code": 51,
           "max": 9,
           "min": -1,
-          "rain": 4
+          "rain": 12
         },
         "2026-12-29": {
-          "code": 51,
+          "code": 53,
           "max": 10,
           "min": 4,
-          "rain": 8
+          "rain": 14
         },
         "2026-12-30": {
-          "code": 2,
-          "max": 9,
+          "code": 3,
+          "max": 10,
           "min": 1,
           "rain": 0
         },
         "2026-12-31": {
-          "code": 3,
-          "max": 9,
-          "min": 0,
-          "rain": 24
-        },
-        "2027-01-01": {
-          "code": 3,
-          "max": 10,
-          "min": 0,
-          "rain": 13
-        },
-        "2027-01-02": {
-          "code": 2,
+          "code": 80,
           "max": 7,
           "min": 0,
-          "rain": 3
+          "rain": 61
+        },
+        "2027-01-01": {
+          "code": 80,
+          "max": 12,
+          "min": 2,
+          "rain": 60
+        },
+        "2027-01-02": {
+          "code": 71,
+          "max": 4,
+          "min": 0,
+          "rain": 6
         },
         "2027-01-03": {
-          "code": 1,
-          "max": 8,
-          "min": -1,
+          "code": 3,
+          "max": 6,
+          "min": 0,
           "rain": 6
         },
         "2027-01-04": {
-          "code": 45,
-          "max": 9,
-          "min": -1,
-          "rain": 6
+          "code": 51,
+          "max": 12,
+          "min": 4,
+          "rain": 3
         },
         "2027-01-05": {
           "code": 51,
-          "max": 15,
-          "min": 4,
-          "rain": 16
+          "max": 9,
+          "min": 2,
+          "rain": 20
         },
         "2027-01-06": {
-          "code": 85,
-          "max": 10,
-          "min": 3,
-          "rain": 13
+          "code": 0,
+          "max": 9,
+          "min": -1,
+          "rain": 20
         },
         "2027-01-07": {
-          "code": 85,
-          "max": 7,
-          "min": 3,
-          "rain": 12
+          "code": 80,
+          "max": 9,
+          "min": 0,
+          "rain": 7
         },
         "2027-01-08": {
+          "code": 55,
+          "max": 11,
+          "min": 5,
+          "rain": 11
+        },
+        "2027-01-09": {
           "code": 3,
           "max": 10,
-          "min": 4,
-          "rain": 23
+          "min": 5,
+          "rain": 39
         }
       }
     }
